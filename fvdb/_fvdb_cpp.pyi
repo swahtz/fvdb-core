@@ -995,6 +995,43 @@ def ray_implicit_intersection(
     eps: float,
 ) -> JaggedTensor: ...
 
+# The ray_sdf_* ops return (times, mask, sdf, grad), each with a trailing slot dimension.
+def ray_sdf_intersection(
+    grid: GridBatchData,
+    ray_origins: JaggedTensor,
+    ray_directions: JaggedTensor,
+    sdf: JaggedTensor,
+    t_min: float,
+    eps: float,
+    refine: int,
+) -> tuple[JaggedTensor, JaggedTensor, JaggedTensor, JaggedTensor]: ...
+def ray_sdf_grazing(
+    grid: GridBatchData,
+    ray_origins: JaggedTensor,
+    ray_directions: JaggedTensor,
+    sdf: JaggedTensor,
+    t_max: JaggedTensor | None,
+    ray_mask: JaggedTensor | None,
+    graze_t_min: float,
+    relaxation_eps: float,
+    itx_eps: float,
+    eps: float,
+    graze: int,
+) -> tuple[JaggedTensor, JaggedTensor, JaggedTensor, JaggedTensor]: ...
+def ray_sdf_intersection_with_grazing(
+    grid: GridBatchData,
+    ray_origins: JaggedTensor,
+    ray_directions: JaggedTensor,
+    sdf: JaggedTensor,
+    t_min: float,
+    graze_t_min: float,
+    relaxation_eps: float,
+    itx_eps: float,
+    eps: float,
+    refine: int,
+    graze: int,
+) -> tuple[JaggedTensor, JaggedTensor, JaggedTensor, JaggedTensor]: ...
+
 # Meshing / TSDF
 def marching_cubes(
     grid: GridBatchData,
