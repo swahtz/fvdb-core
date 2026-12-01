@@ -66,7 +66,7 @@ template <typename MathType> struct SurfacePointParams {
     MathType grazeTMin;     // earliest accepted grazing candidate
     MathType relaxationEps; // upper edge of the band a grazing point must sit in
     MathType itxEps;        // lower edge of that band; see the acceptance note below
-    MathType eps;           // skip cells whose ray segment is shorter than this
+    MathType eps;           // max gap between adjacent cells; min cell segment for grazing
 };
 
 // The trilinear interpolant restricted to a ray inside one cell is exactly a cubic in the
@@ -431,6 +431,12 @@ raySdfPointsCallback(int32_t bidx,
     MathType prevTExit   = MathType(0);
     MathType prevExitDrv = MathType(0);
 
+    // The last crossing-tested cell's exit (its t and SDF there), for the sign test across the face
+    // to the next cell.
+    bool haveSignPrev    = false;
+    MathType signPrevT   = MathType(0);
+    MathType signPrevVal = MathType(0);
+
     bool foundGrazing   = false;
     MathType tGrazing   = MathType(0);
     MathType bestAbsSdf = std::numeric_limits<MathType>::infinity();
@@ -445,9 +451,12 @@ raySdfPointsCallback(int32_t bidx,
         if (t0 > tMaxRay) {
             break;
         }
-        if (dt < p.eps) {
+        // Only a degenerate (zero, negative or NaN) segment is dropped. A cell the ray merely clips
+        // (segment shorter than eps) is also kept out of the grazing search below.
+        if (!(dt > MathType(0))) {
             continue;
         }
+        const bool tinyCell = dt < p.eps;
 
         MathType V[8];
         if (!fetchCellCorners<MathType>(it->first, gridAcc, sdf, baseOffset, V)) {
@@ -469,6 +478,21 @@ raySdfPointsCallback(int32_t bidx,
 
         MathType tauCrossing    = dt;
         bool crossingInThisCell = false;
+
+        if constexpr (WantCrossing) {
+            // A sign change across the face from the previous (adjacent) cell: the root sits on the
+            // face, where the two cells' cubics, each in its own local coordinates, can round to
+            // opposite signs, so that neither cell's own walk sees it.
+            const MathType sEntry = c.value(MathType(0));
+            if (haveSignPrev && nanovdb::math::Abs(t0 - signPrevT) <= p.eps &&
+                sEntry != MathType(0) && ((signPrevVal < MathType(0)) != (sEntry < MathType(0))) &&
+                t0 >= p.tMin) {
+                tauCrossing        = MathType(0);
+                tCrossing          = t0;
+                crossingInThisCell = true;
+                foundCrossing      = true;
+            }
+        }
 
         if constexpr (WantCrossing) {
             // Walk [0, dt] split at the critical points. Each piece is monotonic, so a sign
@@ -511,6 +535,18 @@ raySdfPointsCallback(int32_t bidx,
                 }
                 sLo = sHi;
             }
+        }
+
+        if constexpr (WantCrossing) {
+            haveSignPrev = true;
+            signPrevT    = t1;
+            signPrevVal  = c.value(dt);
+        }
+        if (tinyCell) { // crossing search only; grazing never sees it
+            if (crossingInThisCell) {
+                break;
+            }
+            continue;
         }
 
         if constexpr (WantGrazing && Graze == GrazeMode::Bisect) {

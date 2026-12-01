@@ -27,7 +27,8 @@ namespace ops {
 /// @param rayDirections World-space ray directions, shape (N, 3). Assumed normalized.
 /// @param sdf One SDF value per voxel of `batchHdl`, shape (N_voxels,).
 /// @param tMin Earliest accepted crossing.
-/// @param eps Skip primal voxels whose ray segment is shorter than this.
+/// @param eps Gap allowed between two cells for a sign change across their shared face to
+///            count as a crossing.
 /// @return Slot 0 holds the crossing; see RaySdfPointsResult.
 /// @param refine 0 = Newton (default), 1 = fixed 8-step bisection.
 RaySdfPointsResult raySdfIntersection(const GridBatchData &batchHdl,

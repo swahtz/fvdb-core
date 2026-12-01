@@ -174,6 +174,43 @@ class RaySdfIntersectionTests(RaySdfTestCase):
             self.assertAlmostEqual(float(hit.t[0]), 0.5 - radius, delta=delta, msg=refine)
 
 
+class RaySdfShortSegmentTests(RaySdfTestCase):
+    """A ray that only clips a cell (a segment shorter than ``eps``) must still be tested for a crossing."""
+
+    def _clip_case(self, delta: float):
+        # Cell faces of the dual (SDF) grid sit on the corner lattice, (m + 0.5) * vx. The ray runs along
+        # (1, 1, 0) a distance delta above the edge x = y = 0.5 * vx, so it crosses y = 0.5 * vx at
+        # x = 0.5 * vx - delta, then x = 0.5 * vx: in between, a segment of length delta * sqrt(2).
+        e = 0.5 * self.vx
+        root_x = e - 0.5 * delta  # inside that segment
+        sdf = self.plane_sdf(torch.tensor([-1.0, 0.0, 0.0], device=self.device), -root_x)  # outside for x < root_x
+        a = 0.3
+        o = torch.tensor([[e - a, e - a + delta, 0.3 * self.vx]], device=self.device)
+        d = torch.tensor([[1.0, 1.0, 0.0]], device=self.device) / (2.0**0.5)
+        t_ref = (a - 0.5 * delta) * (2.0**0.5)
+        return sdf, o, d, t_ref
+
+    def test_root_in_a_clipped_cell_is_found(self):
+        delta = 5e-5  # clip ~7e-5 long, under the default eps = 1e-4
+        sdf, o, d, t_ref = self._clip_case(delta)
+        hit = self.dual.ray_sdf_intersection(sdf, o, d)
+        self.assertTrue(bool(hit.mask.all()), "root inside a clipped cell was missed")
+        self.assertAlmostEqual(float(hit.t[0]), t_ref, delta=1e-5)
+
+    def test_root_in_a_clipped_cell_is_found_by_the_combined_op(self):
+        sdf, o, d, t_ref = self._clip_case(5e-5)
+        pts = self.dual.ray_sdf_intersection_with_grazing(sdf, o, d, relaxation_eps=1e-4)
+        self.assertTrue(bool(pts.crossing.mask.all()), "root inside a clipped cell was missed")
+        self.assertAlmostEqual(float(pts.crossing.t[0]), t_ref, delta=1e-5)
+
+    def test_eps_does_not_hide_crossings(self):
+        """However large eps is, it only bounds the grazing search, never the crossing search."""
+        sdf, o, d, t_ref = self._clip_case(5e-4)  # clip ~7e-4 long
+        hit = self.dual.ray_sdf_intersection(sdf, o, d, eps=1e-2)
+        self.assertTrue(bool(hit.mask.all()))
+        self.assertAlmostEqual(float(hit.t[0]), t_ref, delta=1e-5)
+
+
 class RaySdfSampledReferenceTests(unittest.TestCase):
     """The bisect modes against an independent re-implementation of a per-voxel sampling search.
 

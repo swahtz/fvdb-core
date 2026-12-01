@@ -1285,7 +1285,8 @@ class Grid:
             ray_directions (torch.Tensor): Ray directions, shape ``(N, 3)``. Assumed normalized,
                 so ``t`` is a world-space distance.
             t_min (float): Earliest accepted crossing. Default ``1e-4``.
-            eps (float): Skip cells whose ray segment is shorter than this. Default ``1e-4``.
+            eps (float): Gap allowed between two cells for a sign change across their shared face to count
+                as a crossing. Default ``1e-4``.
             refine (str): How a bracketed crossing is refined: ``"bisect"`` (default; 8
                 halvings on the sign of the cell's cubic, to 1/256 of the bracket) or
                 ``"newton"`` (safeguarded Newton, to float precision). Both bracket every
@@ -1340,7 +1341,8 @@ class Grid:
                 origin. Default ``1e-4``.
             itx_eps (float): Lower edge of the band: a smaller SDF counts as a hit, not a graze.
                 Default ``1e-7``.
-            eps (float): Skip cells whose ray segment is shorter than this. Default ``1e-4``.
+            eps (float): Cells whose ray segment is shorter than this are left out of the grazing search,
+                and two cells within this gap of each other count as adjacent. Default ``1e-4``.
             graze (str): How the grazing point is found: ``"bisect"`` (default; brackets the minimum
                 between adjacent cell midpoints and bisects 8 times on the sign of the along-ray
                 slope, read from the two cells' cubics) or ``"analytic"`` (solves each cell's
@@ -1404,7 +1406,9 @@ class Grid:
                 origin. Default ``1e-4``.
             itx_eps (float): Lower edge of the band: a smaller SDF counts as a hit, not a graze.
                 Default ``1e-7``.
-            eps (float): Skip cells whose ray segment is shorter than this. Default ``1e-4``.
+            eps (float): Cells whose ray segment is shorter than this are searched for a crossing but left
+                out of the grazing search, and two cells within this gap of each other count as adjacent.
+                Default ``1e-4``.
             refine (str): How a bracketed crossing is refined: ``"bisect"`` (default; 8
                 halvings on the sign of the cell's cubic, to 1/256 of the bracket) or
                 ``"newton"`` (safeguarded Newton, to float precision). Both bracket every
