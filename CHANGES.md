@@ -3,6 +3,11 @@ fVDB Version History
 
 ## Version 0.7.0 - In Development
 
+- **`connected_components`** `Grid.connected_components(mask=None)` and `GridBatch.connected_components(mask=None)`
+  (and `fvdb.functional.connected_components_batch` / `_single`) label the 6-connected components of a grid's voxels,
+  or of the voxels a mask selects, returning per-voxel labels (`-1` outside the mask) and each grid's component count.
+  CUDA grids use NanoVDB's `ConnectedComponents` (openvdb #2261).
+
 *77 commits, 301 files changed, 4 contributors.*
 
 This release moves the majority of fVDB's grid operations that can use them onto the two GPU building blocks from our

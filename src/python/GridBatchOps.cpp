@@ -81,6 +81,7 @@
 #include <fvdb/detail/ops/ClipGrid.h>
 #include <fvdb/detail/ops/CloneGrid.h>
 #include <fvdb/detail/ops/ConcatenateGrids.h>
+#include <fvdb/detail/ops/ConnectedComponents.h>
 #include <fvdb/detail/ops/IndexGrid.h>
 #include <fvdb/detail/ops/MakeContiguous.h>
 #include <fvdb/detail/ops/SerializeGrid.h>
@@ -865,6 +866,14 @@ bind_grid_batch_ops(py::module &m) {
     m.def(
         "prune_grid",
         [](const GBI &grid, const JT &mask) { return ops::pruneGrid(grid, mask); },
+        py::arg("grid"),
+        py::arg("mask"));
+
+    m.def(
+        "connected_components",
+        [](const GBI &grid, const std::optional<JT> &mask) {
+            return ops::connectedComponents(grid, mask);
+        },
         py::arg("grid"),
         py::arg("mask"));
 
